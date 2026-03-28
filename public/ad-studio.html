@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ad mockup studio — Nano Banana Pro</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="wrap wide">
+    <nav class="nav" aria-label="Main">
+      <a href="/">Crawl agent</a>
+      <a href="/ad-studio.html" data-ad-studio-link aria-current="page">Ad mockup studio</a>
+    </nav>
+
+    <header class="header">
+      <h1>Ad mockup studio</h1>
+      <p class="lede">
+        <strong>Two-step pipeline:</strong> (1) <strong>Gemini</strong> reads your selected crawl screenshots and writes a
+        <em>design language</em> brief (colors, type, tone). (2) <strong>Nano Banana Pro</strong> uses that brief plus an
+        <strong>output category</strong> (App Store, YouTube thumb, merch, etc.) and your text brief to render the image.
+        An optional inspiration upload adds extra mood—usually not required if the crawl is strong.
+      </p>
+    </header>
+
+    <div id="load-err" class="status error hidden" role="alert"></div>
+    <div id="session-meta" class="panel hidden">
+      <p class="hint" style="margin: 0">
+        Crawl: <strong id="meta-url"></strong> · Session expires in ~<span id="meta-ttl"></span> min ·
+        <a id="new-crawl" href="/">Run a new crawl</a>
+      </p>
+    </div>
+
+    <div id="no-session" class="panel">
+      <p class="hint" style="margin: 0">
+        No crawl session loaded. <strong>Common causes:</strong> you opened this page before running a crawl;
+        you restarted <code>npm start</code> (sessions live in server memory until then);
+        or every crawled page failed so no screenshots were stored.
+        Fix: run a crawl on the <a href="/">home page</a>, keep the server running, then open this page again
+        or paste your session id:
+      </p>
+      <div class="row" style="margin-top: 0.75rem">
+        <input type="text" id="session-paste" placeholder="session UUID from after crawl" style="flex: 1" />
+        <button type="button" id="session-load-btn">Load</button>
+      </div>
+    </div>
+
+    <form id="form" class="panel hidden" style="margin-top: 1rem">
+      <div class="studio-grid two">
+        <div>
+          <h2 style="margin-top: 0; font-size: 1.05rem">Screenshots to use (max 5 sent)</h2>
+          <p class="hint">Choose which captured pages should steer brand and offer.</p>
+          <div id="picks" class="pick-list"></div>
+
+          <div id="selected-shots-wrap" class="selected-shots-wrap">
+            <h3 class="selected-shots-heading">Selected previews</h3>
+            <p id="selected-shots-hint" class="hint selected-shots-hint"></p>
+            <div id="selected-shots-grid" class="selected-shots-grid" aria-live="polite"></div>
+            <p class="hint selected-shots-foot">Click a tile to expand. Order is top-to-bottom in the list above (first 5 checked are sent to the model).</p>
+          </div>
+        </div>
+        <div>
+          <h2 style="margin-top: 0; font-size: 1.05rem">Inspiration image <span class="optional-tag">optional</span></h2>
+          <p class="hint">Upload a reference ad or mood board to echo layout/energy—or leave empty and rely on screenshots + brief only.</p>
+          <input type="file" id="inspiration" accept="image/jpeg,image/png,image/webp,image/gif" />
+
+          <h2 style="margin: 1.25rem 0 0.5rem; font-size: 1.05rem">Output shape</h2>
+          <label class="label" for="aspect">Aspect ratio</label>
+          <select id="aspect" class="aspect" name="aspect">
+            <option value="9:16">9:16 (Stories / Reels)</option>
+            <option value="4:3">4:3</option>
+            <option value="3:4">3:4</option>
+            <option value="1:1">1:1 (Feed square)</option>
+            <option value="16:9">16:9 (YouTube / display)</option>
+            <option value="3:2">3:2</option>
+          </select>
+
+          <h2 style="margin: 1.25rem 0 0.5rem; font-size: 1.05rem">Output category</h2>
+          <label class="label" for="category">What kind of asset?</label>
+          <select id="category" class="aspect" name="category">
+            <option value="social-paid">Paid social / display ad</option>
+            <option value="app-store">App Store–style screenshots</option>
+            <option value="youtube-thumb">YouTube thumbnail</option>
+            <option value="merch-3d">Merch &amp; 3D product mockups</option>
+            <option value="brand-poster">Brand poster / key visual</option>
+          </select>
+          <p class="hint">Category changes the layout rules sent to Nano Banana; design language still comes from your crawl.</p>
+
+          <h2 style="margin: 1.25rem 0 0.5rem; font-size: 1.05rem">Creative brief</h2>
+          <p class="hint">Merged with the built-in Nano Banana Pro ad mockup brief on the server.</p>
+          <textarea
+            id="brief"
+            class="brief"
+            placeholder="Example: Summer sale for our protein bars. Headline idea: ‘Fuel without the crash’. CTA: Shop the drop. Tone: bold, minimal, athletic. Avoid medical claims."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="variant-hint panel" style="margin-top: 1rem; padding: 0.85rem 1rem">
+        <p class="hint" style="margin: 0 0 0.5rem">
+          <strong>5-type suite:</strong> five creative <em>angles</em> within your chosen category — Product hero · Lifestyle ·
+          Bold promo · Editorial · Social-native.
+        </p>
+        <p class="hint" style="margin: 0">Each gets its own Nano Banana call (~30–90s each; several minutes total).</p>
+      </div>
+
+      <div class="row" style="margin-top: 1.25rem; flex-wrap: wrap">
+        <button type="submit" id="submit">Generate 1 mockup</button>
+        <button type="button" id="submit-suite" class="btn-secondary">
+          Generate 5 creative types
+        </button>
+      </div>
+    </form>
+
+    <div id="gen-status" class="status loading hidden" aria-live="polite"></div>
+
+    <section id="out-single" class="hidden mockup-out">
+      <h2>Result</h2>
+      <img id="out-img" alt="Generated ad mockup" />
+      <div id="out-note" class="model-note hidden"></div>
+      <p class="hint" style="margin-top: 1rem">
+        Requires <code>GEMINI_API_KEY</code> with access to image generation. Model:
+        <code>gemini-3-pro-image-preview</code> (override with <code>NANO_BANANA_PRO_MODEL</code> in <code>.env</code>).
+      </p>
+    </section>
+
+    <section id="out-suite" class="hidden mockup-out">
+      <h2>Five creative types</h2>
+      <p class="hint" style="margin-top: 0">Same category, brief, and references; each tile uses a different art-direction lane.</p>
+      <div id="suite-grid" class="suite-grid"></div>
+    </section>
+
+    <details id="design-brief-details" class="design-brief-details hidden">
+      <summary>Design language extracted from your crawl (Gemini text step)</summary>
+      <pre id="design-brief-body" class="design-brief-body"></pre>
+    </details>
+
+    <footer class="footer">
+      Sessions live on the server ~45 minutes after the crawl.
+    </footer>
+
+    <div
+      id="shot-lightbox"
+      class="shot-lightbox hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Expanded screenshot"
+    >
+      <button type="button" class="shot-lightbox-backdrop" aria-label="Close preview"></button>
+      <div class="shot-lightbox-inner">
+        <button type="button" id="shot-lightbox-close" class="shot-lightbox-close" aria-label="Close">
+          ×
+        </button>
+        <img id="shot-lightbox-img" alt="" />
+        <p id="shot-lightbox-url" class="shot-lightbox-url"></p>
+      </div>
+    </div>
+  </div>
+  <script src="/nav.js"></script>
+  <script src="/ad-studio.js"></script>
+</body>
+</html>

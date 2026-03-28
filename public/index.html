@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Site screenshot agent</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav" aria-label="Main">
+      <a href="/">Crawl agent</a>
+      <a href="/ad-studio.html" data-ad-studio-link>Ad mockup studio (Nano Banana Pro)</a>
+    </nav>
+    <header class="header">
+      <h1>Site screenshot agent</h1>
+      <p class="lede">
+        Crawls a single website (same origin), captures full-page screenshots, then asks
+        <strong>Gemini</strong> to summarize what it saw.
+      </p>
+    </header>
+
+    <form id="form" class="panel">
+      <label class="label" for="url">Website URL</label>
+      <div class="row">
+        <input
+          id="url"
+          name="url"
+          type="url"
+          placeholder="https://example.com"
+          required
+          autocomplete="url"
+        />
+        <button type="submit" id="submit">Run agent</button>
+      </div>
+      <div class="opts">
+        <label>
+          Max pages
+          <input type="number" id="maxPages" name="maxPages" value="12" min="1" max="40" />
+        </label>
+        <label>
+          Max depth
+          <input type="number" id="maxDepth" name="maxDepth" value="3" min="0" max="8" />
+        </label>
+      </div>
+      <p class="hint">
+        Only <code>http/https</code> links on the <strong>same domain</strong> as the start URL are followed.
+        Local and private hosts are blocked.
+      </p>
+    </form>
+
+    <div id="status" class="status hidden" aria-live="polite"></div>
+
+    <div id="ad-banner" class="ad-banner hidden" role="status">
+      Crawl saved for ad mockups (session id is in your browser — don’t restart the server before using it).
+      <a id="ad-banner-link" href="/ad-studio.html" data-ad-studio-link>Open Ad mockup studio →</a>
+      <span id="ad-session-id" class="ad-session-id hidden"></span>
+    </div>
+
+    <section id="report-section" class="hidden">
+      <h2>Gemini analysis</h2>
+      <div id="report" class="report"></div>
+    </section>
+
+    <section id="shots-section" class="hidden">
+      <h2>Screenshots</h2>
+      <div id="shots" class="shots"></div>
+    </section>
+
+    <footer class="footer">
+      Set <code>GEMINI_API_KEY</code> in <code>.env</code>. First run: <code>npm install</code> then <code>npm start</code>.
+    </footer>
+  </div>
+  <script src="/nav.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
